@@ -537,11 +537,12 @@
   "tfuMembers": [
     {
       "primeRank": 2,
-      "name": "Yo Pappa",
+      "name": "Merlin",
       "power": 43565385,
       "hq": 30,
       "role": "R4",
-      "origin": "TFU"
+      "origin": "TFU",
+      "aka": "Yo Pappa"
     },
     {
       "primeRank": 4,

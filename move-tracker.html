@@ -155,6 +155,26 @@
       background: rgba(0,0,0,.25); color: var(--fg); padding: 0.45rem 0.65rem; font: inherit;
     }
     .empty { padding: 2.5rem 1rem; text-align: center; color: var(--muted); font-size: 14px; }
+    .brand-actions {
+      display: flex;
+      justify-content: center;
+      margin-top: 0.85rem;
+    }
+    .refresh-main {
+      appearance: none;
+      border: 1px solid color-mix(in oklch, var(--primary) 45%, transparent);
+      background: color-mix(in oklch, var(--primary) 15%, transparent);
+      color: var(--primary);
+      border-radius: 0.5rem;
+      padding: 0.55rem 1.15rem;
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+    }
+    .refresh-main:hover { background: color-mix(in oklch, var(--primary) 22%, transparent); }
+    .refresh-main:disabled { opacity: 0.55; cursor: wait; }
   </style>
 </head>
 <body>
@@ -162,6 +182,9 @@
     <header class="brand">
       <h1>SVR → TFU Move Tracker</h1>
       <p>Kingdom 2362 · live Kingshot Stats roster check</p>
+      <div class="brand-actions">
+        <button type="button" class="refresh-main js-refresh" id="refresh-top">↻ Refresh live rosters</button>
+      </div>
     </header>
 
     <section id="setup" class="setup" aria-live="polite">
@@ -211,7 +234,7 @@
           <button type="button" class="filter-btn yet" data-filter="yet_to_move" aria-pressed="false">Yet to move</button>
           <button type="button" class="filter-btn moved" data-filter="moved" aria-pressed="false">TFU</button>
           <button type="button" class="filter-btn missing" data-filter="not_found" aria-pressed="false">Not found</button>
-          <button type="button" class="action-btn primary" id="refresh-btn">Refresh</button>
+          <button type="button" class="action-btn primary js-refresh" id="refresh-btn">Refresh</button>
         </div>
       </header>
       <p class="banner" id="status-banner">Loading live rosters…</p>
@@ -294,7 +317,7 @@
 
       async function load(force) {
         setBanner(force ? "Refreshing from Kingshot…" : "Loading live rosters…");
-        document.getElementById("refresh-btn").disabled = true;
+        document.querySelectorAll(".js-refresh").forEach(function (btn) { btn.disabled = true; });
         try {
           var res = await fetch(endpoint(force), { headers: { Accept: "application/json" } });
           var data = await res.json().catch(function () { return null; });
@@ -331,7 +354,7 @@
           document.getElementById("setup").classList.add("show");
           document.getElementById("api-base").value = apiBase();
         } finally {
-          document.getElementById("refresh-btn").disabled = false;
+          document.querySelectorAll(".js-refresh").forEach(function (btn) { btn.disabled = false; });
         }
       }
 
@@ -345,8 +368,10 @@
         });
       });
 
-      document.getElementById("refresh-btn").addEventListener("click", function () {
-        load(true);
+      document.querySelectorAll(".js-refresh").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          load(true);
+        });
       });
 
       document.getElementById("save-base").addEventListener("click", function () {

@@ -2,7 +2,7 @@
 
 Live tracker for Kingdom **2362** Prime movers who should leave **SVR** for **TFU**.
 
-Uses the Kingshot Stats API to check current alliance membership.
+Uses the MightPulse / Kingshot Stats API to check current alliance membership.
 
 ## Statuses
 
@@ -20,7 +20,7 @@ Uses the Kingshot Stats API to check current alliance membership.
 3. Deploy.
 4. Open the site root (serves the tracker).
 
-Optional: `KINGSHOT_API_BASE_URL` (defaults to `https://api.kingshotstats.com/v1`).
+Optional: `KINGSHOT_API_BASE_URL` (defaults to `https://api.mightpulse.com/v1`).
 
 ## API
 

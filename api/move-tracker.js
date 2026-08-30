@@ -89,7 +89,7 @@ module.exports = async function handler(req, res) {
     return;
   }
 
-  const baseUrl = (process.env.KINGSHOT_API_BASE_URL || "https://api.kingshotstats.com/v1").replace(/\/+$/, "");
+  const baseUrl = (process.env.KINGSHOT_API_BASE_URL || "https://api.mightpulse.com/v1").replace(/\/+$/, "");
   const kingdomId = (req.query.kingdomId || SEED.kingdomId || "2362").toString();
   const fromTag = (req.query.from || SEED.fromTag || "SVR").toString().toUpperCase();
   const toTag = (req.query.to || SEED.toTag || "TFU").toString().toUpperCase();

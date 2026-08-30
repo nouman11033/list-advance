@@ -257,17 +257,24 @@
   <script>
     (function () {
       var STORAGE_KEY = "moveTrackerApiBase";
-      var state = { players: [], filter: "all" };
+      var state = { players: [], filter: "all", loadId: 0 };
 
       function apiBase() {
-        var saved = localStorage.getItem(STORAGE_KEY);
-        if (saved != null && saved.trim()) return saved.replace(/\/+$/, "");
-        return "";
+        var saved = (localStorage.getItem(STORAGE_KEY) || "").trim().replace(/\/+$/, "");
+        // Must be a real URL — ignore pasted API keys / junk from older builds
+        if (!/^https?:\/\//i.test(saved)) {
+          if (saved) localStorage.removeItem(STORAGE_KEY);
+          return "";
+        }
+        return saved;
       }
 
       function endpoint(force) {
         var base = apiBase();
-        var path = "/api/move-tracker" + (force ? "?force=1" : "");
+        var qs = [];
+        if (force) qs.push("force=1");
+        qs.push("_t=" + Date.now()); // bust browser / CDN caches
+        var path = "/api/move-tracker?" + qs.join("&");
         return base ? base + path : path;
       }
 
@@ -275,6 +282,15 @@
         var el = document.getElementById("status-banner");
         el.textContent = text;
         el.className = "banner" + (kind ? " " + kind : "");
+      }
+
+      function formatClock(iso) {
+        try {
+          var d = iso ? new Date(iso) : new Date();
+          return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+        } catch (e) {
+          return "now";
+        }
       }
 
       function statusClass(status) {
@@ -338,11 +354,24 @@
       }
 
       async function load(force) {
-        setBanner(force ? "Refreshing from Kingshot…" : "Loading live rosters…");
+        var loadId = ++state.loadId;
+        setBanner(force ? "Refreshing from MightPulse…" : "Loading live rosters…");
         document.querySelectorAll(".js-refresh").forEach(function (btn) { btn.disabled = true; });
+
+        var controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+        var timer = setTimeout(function () {
+          if (controller) controller.abort();
+        }, 55000);
+
         try {
-          var res = await fetch(endpoint(force), { headers: { Accept: "application/json" } });
+          var res = await fetch(endpoint(!!force), {
+            headers: { Accept: "application/json", "Cache-Control": "no-cache" },
+            cache: "no-store",
+            signal: controller ? controller.signal : undefined,
+          });
           var data = await res.json().catch(function () { return null; });
+          if (loadId !== state.loadId) return; // a newer refresh started
+
           if (!res.ok || !data || data.ok === false) {
             var msg = (data && data.error) || ("HTTP " + res.status);
             setBanner(msg, "error");
@@ -358,25 +387,33 @@
           document.getElementById("stat-moved").textContent = String(data.counts.moved);
           document.getElementById("stat-missing").textContent = String(data.counts.notFound);
 
-          var ageParts = [];
-          if (data.fromRoster && data.fromRoster.ageSeconds != null) {
-            ageParts.push("SVR ~" + Math.round(data.fromRoster.ageSeconds / 60) + "m old");
-          }
+          var maxAge = null;
+          if (data.fromRoster && data.fromRoster.ageSeconds != null) maxAge = data.fromRoster.ageSeconds;
           if (data.toRoster && data.toRoster.ageSeconds != null) {
-            ageParts.push("TFU ~" + Math.round(data.toRoster.ageSeconds / 60) + "m old");
+            maxAge = maxAge == null ? data.toRoster.ageSeconds : Math.max(maxAge, data.toRoster.ageSeconds);
           }
+          var ageLabel = maxAge == null ? "" : " · source data ~" + Math.round(maxAge / 60) + "m old";
           setBanner(
-            "Live check · " + data.counts.yetToMove + " yet to move · " + (data.counts.tfu || data.counts.moved) + " TFU" +
-              (ageParts.length ? " · " + ageParts.join(", ") : ""),
-            data.counts.yetToMove > 0 ? "warn" : ""
+            "Checked " + formatClock(data.retrievedAt) +
+              " · " + data.counts.yetToMove + " yet to move · " + (data.counts.tfu || data.counts.moved) + " TFU" +
+              ageLabel +
+              " (API can lag up to ~60m)",
+            maxAge != null && maxAge > 1800 ? "warn" : ""
           );
           render();
         } catch (err) {
-          setBanner(err && err.message ? err.message : "Network error loading tracker.", "error");
+          if (loadId !== state.loadId) return;
+          var message = err && err.name === "AbortError"
+            ? "Refresh timed out. Try again — MightPulse sometimes waits on fresh data."
+            : (err && err.message ? err.message : "Network error loading tracker.");
+          setBanner(message, "error");
           document.getElementById("setup").classList.add("show");
           document.getElementById("api-base").value = apiBase();
         } finally {
-          document.querySelectorAll(".js-refresh").forEach(function (btn) { btn.disabled = false; });
+          clearTimeout(timer);
+          if (loadId === state.loadId) {
+            document.querySelectorAll(".js-refresh").forEach(function (btn) { btn.disabled = false; });
+          }
         }
       }
 
@@ -398,12 +435,12 @@
 
       document.getElementById("save-base").addEventListener("click", function () {
         var value = document.getElementById("api-base").value.trim().replace(/\/+$/, "");
-        if (value) localStorage.setItem(STORAGE_KEY, value);
+        if (/^https?:\/\//i.test(value)) localStorage.setItem(STORAGE_KEY, value.replace(/\/+$/, ""));
         else localStorage.removeItem(STORAGE_KEY);
         load(true);
       });
 
-      load(false);
+      load(true);
     })();
   </script>
 </body>

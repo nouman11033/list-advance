@@ -181,7 +181,7 @@
       <article class="stat">
         <p class="label">Expected</p>
         <p class="value" style="color: var(--primary)" id="stat-total">—</p>
-        <p class="sub">SVR movers</p>
+        <p class="sub">SVR + TFU names</p>
       </article>
       <article class="stat">
         <p class="label">Yet to move</p>
@@ -189,9 +189,9 @@
         <p class="sub">Still in SVR</p>
       </article>
       <article class="stat">
-        <p class="label">Moved</p>
+        <p class="label">TFU</p>
         <p class="value" style="color: var(--moved)" id="stat-moved">—</p>
-        <p class="sub">Now in TFU</p>
+        <p class="sub">Named TFU / in TFU</p>
       </article>
       <article class="stat">
         <p class="label">Not found</p>
@@ -209,7 +209,7 @@
         <div class="toolbar">
           <button type="button" class="filter-btn" data-filter="all" aria-pressed="true">All</button>
           <button type="button" class="filter-btn yet" data-filter="yet_to_move" aria-pressed="false">Yet to move</button>
-          <button type="button" class="filter-btn moved" data-filter="moved" aria-pressed="false">Moved</button>
+          <button type="button" class="filter-btn moved" data-filter="moved" aria-pressed="false">TFU</button>
           <button type="button" class="filter-btn missing" data-filter="not_found" aria-pressed="false">Not found</button>
           <button type="button" class="action-btn primary" id="refresh-btn">Refresh</button>
         </div>
@@ -246,14 +246,14 @@
       }
 
       function statusClass(status) {
-        if (status === "still_listed_both") return "moved";
+        if (status === "still_listed_both" || status === "tfu" || status === "moved") return "moved";
         return status;
       }
 
       function render() {
         var players = state.players.filter(function (p) {
           if (state.filter === "all") return true;
-          if (state.filter === "moved") return p.status === "moved" || p.status === "still_listed_both";
+          if (state.filter === "moved") return p.status === "moved" || p.status === "still_listed_both" || p.status === "tfu";
           return p.status === state.filter;
         });
 
@@ -321,7 +321,7 @@
             ageParts.push("TFU ~" + Math.round(data.toRoster.ageSeconds / 60) + "m old");
           }
           setBanner(
-            "Live check · " + data.counts.yetToMove + " yet to move · " + data.counts.moved + " moved" +
+            "Live check · " + data.counts.yetToMove + " yet to move · " + (data.counts.tfu || data.counts.moved) + " TFU" +
               (ageParts.length ? " · " + ageParts.join(", ") : ""),
             data.counts.yetToMove > 0 ? "warn" : ""
           );
